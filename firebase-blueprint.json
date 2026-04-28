@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Information about the tractor owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "role": { "type": "string", "enum": ["owner"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "mobile", "role"]
+    },
+    "Tractor": {
+      "title": "Tractor",
+      "description": "Details about a tractor owned by the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "model": { "type": "string" },
+        "plateNumber": { "type": "string" },
+        "purchaseDate": { "type": "string", "format": "date" },
+        "hourlyRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "hourlyRate"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Information about farmers who rent tractors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "address": { "type": "string" },
+        "totalPendingAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "mobile"]
+    },
+    "Rental": {
+      "title": "Rental",
+      "description": "A record of a tractor rental session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "tractorId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "driverId": { "type": "string" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "endTime": { "type": "string", "format": "date-time" },
+        "durationHours": { "type": "number" },
+        "ratePerHour": { "type": "number" },
+        "purpose": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["ongoing", "completed"] },
+        "isPaid": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "tractorId", "customerId", "startTime", "status"]
+    },
+    "Maintenance": {
+      "title": "Maintenance",
+      "description": "Records of tractor maintenance tasks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "tractorId": { "type": "string" },
+        "type": { "type": "string", "enum": ["oil", "tyre", "battery", "service", "repair"] },
+        "date": { "type": "string", "format": "date" },
+        "cost": { "type": "number" },
+        "description": { "type": "string" },
+        "nextServiceDue": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "tractorId", "type", "date"]
+    },
+    "Driver": {
+      "title": "Driver",
+      "description": "Information about tractor drivers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "hourlyRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "mobile"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data."
+    },
+    "/tractors/{tractorId}": {
+      "schema": "Tractor",
+      "description": "Tractor inventory."
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Customer records."
+    },
+    "/rentals/{rentalId}": {
+      "schema": "Rental",
+      "description": "Rental transaction records."
+    },
+    "/maintenance/{maintenanceId}": {
+      "schema": "Maintenance",
+      "description": "Maintenance history."
+    },
+    "/drivers/{driverId}": {
+      "schema": "Driver",
+      "description": "Driver records."
+    }
+  }
+}

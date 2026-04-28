@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'mobile', 'role']) &&
+             data.keys().size() == 4 && // Strict keys
+             data.id == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 &&
+             data.role == 'owner';
+    }
+
+    function isValidTractor(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'hourlyRate']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 &&
+             data.hourlyRate is number && data.hourlyRate >= 0;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'mobile']) &&
+             data.ownerId == request.auth.uid &&
+             data.name is string && data.mobile is string;
+    }
+
+    function isValidRental(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'tractorId', 'customerId', 'startTime', 'status']) &&
+             data.ownerId == request.auth.uid &&
+             data.status in ['ongoing', 'completed'];
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && 
+                    incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile']);
+    }
+
+    match /tractors/{tractorId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidTractor(incoming());
+      allow update: if isSignedIn() && existing().ownerId == request.auth.uid && isValidTractor(incoming());
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /customers/{customerId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidCustomer(incoming());
+      allow update: if isSignedIn() && existing().ownerId == request.auth.uid && isValidCustomer(incoming());
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    match /rentals/{rentalId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow get: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidRental(incoming());
+      allow update: if isSignedIn() && existing().ownerId == request.auth.uid && isValidRental(incoming());
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}
